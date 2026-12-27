@@ -17,21 +17,21 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 | **26.3** | [`26.3`](https://github.com/Dany0443/ipwl/tree/26.3) | Maintained |
 | **26.2** | [`26.2`](https://github.com/Dany0443/ipwl/tree/26.2) | Maintained |
 | **26.1** | [`26.1`](https://github.com/Dany0443/ipwl/tree/26.1) | Maintained |
-| **1.21.11** | [`1.21.11`](https://github.com/Dany0443/ipwl/tree/1.21.11) | Paused |
+| **1.21.11** | [`1.21.11`](https://github.com/Dany0443/ipwl/tree/1.21.11) | 1.5.6 backport |
 | **1.21.10** | [`1.21.10`](https://github.com/Dany0443/ipwl/tree/1.21.10) | Paused |
-| **1.21.9** | [`1.21.9`](https://github.com/Dany0443/ipwl/tree/1.21.9) | Paused |
+| **1.21.9** | [`1.21.9`](https://github.com/Dany0443/ipwl/tree/1.21.9) | 1.5.6 backport |
 | **1.21.8** | [`1.21.8`](https://github.com/Dany0443/ipwl/tree/1.21.8) | Paused |
-| **1.21.7** | [`1.21.7`](https://github.com/Dany0443/ipwl/tree/1.21.7) | Paused |
+| **1.21.7** | [`1.21.7`](https://github.com/Dany0443/ipwl/tree/1.21.7) | 1.5.6 backport |
 | **1.21.6** | [`1.21.6`](https://github.com/Dany0443/ipwl/tree/1.21.6) | Paused |
 | **1.21.5** | [`1.21.5`](https://github.com/Dany0443/ipwl/tree/1.21.5) | Paused |
 | **1.21.4** | [`1.21.4`](https://github.com/Dany0443/ipwl/tree/1.21.4) | Paused |
 | **1.21.3** | [`1.21.3`](https://github.com/Dany0443/ipwl/tree/1.21.3) | Paused |
 | **1.21.2** | [`1.21.2`](https://github.com/Dany0443/ipwl/tree/1.21.2) | Paused |
-| **1.21.1** | [`1.21.1`](https://github.com/Dany0443/ipwl/tree/1.21.1) | Paused |
+| **1.21.1** | [`1.21.1`](https://github.com/Dany0443/ipwl/tree/1.21.1) | 1.5.6 backport |
 
 ---
 
-Release builds include Minecraft 1.21.1, 1.21.7, 1.21.9, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
+IPWL 1.5.6 includes the same temporary-ban controls for Minecraft 1.21.1, 1.21.7, 1.21.9, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
 
 ## Building from Source
 
@@ -61,6 +61,13 @@ For IPWL 1.5.6, use Java 25 and [Fabric Loader](https://fabricmc.net/use/server/
 |---|---|---|
 | 26.4.1 (manual build) | `ipwhitelist-1.5.6-mc26.4.1.jar` | [0.170.1+26.4.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar) |
 | 26.4 | `ipwhitelist-1.5.6-mc26.4.jar` | [0.169.4+26.4](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.4+26.4/fabric-api-0.169.4+26.4.jar) |
+| 26.3 | `ipwhitelist-1.5.6-mc26.3.jar` | `0.162.0+26.3` |
+| 26.2 | `ipwhitelist-1.5.6-mc26.2.jar` | `0.152.1+26.2` |
+| 26.1 | `ipwhitelist-1.5.6-mc26.1.jar` | `0.145.1+26.1` |
+| 1.21.11 | `ipwhitelist-1.5.6-mc1.21.11.jar` | `0.141.4+1.21.11` |
+| 1.21.9 | `ipwhitelist-1.5.6-mc1.21.9.jar` | `0.134.1+1.21.9` |
+| 1.21.7 | `ipwhitelist-1.5.6-mc1.21.7.jar` | `0.129.0+1.21.7` |
+| 1.21.1 | `ipwhitelist-1.5.6-mc1.21.1.jar` | `0.116.11+1.21.1` |
 
 1. Place one IPWL jar and the matching Fabric API jar in the server's `mods/` folder. Clients need neither mod.
 2. Start the server. IPWL creates `config/ipwl.json` automatically.

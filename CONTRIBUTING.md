@@ -9,7 +9,7 @@ IPWL uses a **multi-version branching strategy**:
 - **`main`**: The primary development branch defaults to the latest release target (**26.4**).
 - **`26.4.1`** remains available for manual builds.
 - **`26.4`**, **`26.3`**, **`26.2`**, **`26.1`**: Dedicated branches for 26.x versions (Maintained).
-- **`1.21.1`** through **`1.21.11`**: Dedicated branches for legacy 1.21.x releases (Paused).
+- **`1.21.1`** through **`1.21.11`**: Legacy branches. IPWL 1.5.6 includes backports for 1.21.1, 1.21.7, 1.21.9 and 1.21.11.
 
 ### Submitting Pull Requests
 - New features and active enhancements should be submitted against **`main`**.
@@ -63,4 +63,4 @@ The selected Minecraft version sets the Fabric API dependency, the jar name and 
 ## Automated CI and Releases
 
 - **Continuous Integration (`build.yml`)**: Compiles the jar file automatically on every push and pull request across all branches. Jars are uploaded as GitHub Actions artifacts.
-- **Draft Releases (`release-draft.yml`)**: Builds 1.21.1, 1.21.7, 1.21.9, 1.21.11, 26.1, 26.2, 26.3 and 26.4 from their version branches. Select `build_only` when running manually to upload just the workflow artifacts without creating a tag or draft.
+- **Draft Releases (`release-draft.yml`)**: Builds 1.21.1, 1.21.7, 1.21.9, 1.21.11, 26.1, 26.2, 26.3 and 26.4 from their version branches. Each jar must match the release version in both its filename and `fabric.mod.json`. Select `build_only` when running manually to upload just the workflow artifacts without creating a tag or draft.

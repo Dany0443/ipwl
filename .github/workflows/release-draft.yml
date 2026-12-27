@@ -75,8 +75,7 @@ jobs:
           retention-days: 1
 
   create-draft-release:
-    if: ${{ !inputs.build_only }}
-    name: Create GitHub Release Draft
+    name: Verify jar versions and optionally draft release
     needs: [build-all-versions]
     runs-on: ubuntu-24.04
     steps:
@@ -93,11 +92,10 @@ jobs:
           pattern: ipwl-release-*
           merge-multiple: true
 
-      - name: Create git tag and draft release
+      - name: Verify all jars match the release version
+        id: verify
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ inputs.version_tag }}
-          IS_PRERELEASE: ${{ inputs.prerelease }}
         shell: bash
         run: |
           # Determine tag name
@@ -114,8 +112,23 @@ jobs:
             fi
           fi
 
-          echo "Using release tag: $TAG_NAME"
+          for jar in release_artifacts/*.jar; do
+            version=$(unzip -p "$jar" fabric.mod.json | jq -er '.version')
+            if [[ "$version" != "${TAG_NAME#v}" || "${jar##*/}" != "ipwhitelist-$version-mc"*.jar ]]; then
+              echo "::error::$jar declares IPWL $version, expected ${TAG_NAME#v}"
+              exit 1
+            fi
+          done
+          echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
 
+      - name: Create git tag and draft release
+        if: ${{ !inputs.build_only }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.verify.outputs.tag }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+        shell: bash
+        run: |
           # Configure git identity
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
