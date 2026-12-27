@@ -10,34 +10,48 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 public class SecurityManager {
-    private final Map<String, RateLimitData>      rateLimitMap      = new ConcurrentHashMap<>();
-    private final Map<String, AtomicInteger>       connectionCounts  = new ConcurrentHashMap<>();
-    private final Set<String>                      tempBannedIps     = ConcurrentHashMap.newKeySet();
+    private final Map<String, AtomicInteger> connectionCounts = new ConcurrentHashMap<>();
+    private final Map<String, LoginHistory> history = new ConcurrentHashMap<>();
+    private final Map<String, TempBan> tempBans = new ConcurrentHashMap<>();
+    private final LongSupplier clock;
+    private final ScheduledExecutorService cleanup = Executors.newSingleThreadScheduledExecutor(
+            Thread.ofPlatform().daemon().name("ipwl-ban-cleaner").factory());
 
-    /**
-     * Bruteforce tracking: ip -> (username_lower -> first-attempt-timestamp).
-     * If an IP tries {@link #BRUTEFORCE_NAME_THRESHOLD} or more distinct names within
-     * {@link #BRUTEFORCE_WINDOW_MS} it is banned for {@link #BRUTEFORCE_BAN_MS}.
-     */
-    private final Map<String, Map<String, Long>> ipUsernameWindow = new ConcurrentHashMap<>();
+    public record TempBan(long startedAt, long durationMs, String reason) {
+        public long remainingMs(long now) {
+            return durationMs - Math.max(0, now - startedAt);
+        }
+    }
 
-    private static final long BRUTEFORCE_WINDOW_MS      = 60_000L;    // 1 minute sliding window
-    private static final int  BRUTEFORCE_NAME_THRESHOLD = 3;           // 3 distinct names = ban
-    private static final long BRUTEFORCE_BAN_MS         = 3_600_000L;  // 1 hour
+    private static final class LoginHistory {
+        final Map<String, Long> names = new HashMap<>();
+        long lastConnection = -1;
+        int failures;
+    }
 
     private final File statsFile;
     private SecurityStats stats = new SecurityStats();
     private volatile boolean lockdownMode = false;
 
     public SecurityManager() {
-        statsFile = FabricLoader.getInstance().getConfigDir().resolve("ipwl-stats.json").toFile();
+        this(System::currentTimeMillis, FabricLoader.getInstance().getConfigDir().resolve("ipwl-stats.json").toFile());
+    }
+
+    SecurityManager(LongSupplier clock, File statsFile) {
+        this.clock = clock;
+        this.statsFile = statsFile;
         loadStats();
+        cleanup.scheduleWithFixedDelay(this::purgeExpiredBans, 1, 1, TimeUnit.MINUTES);
     }
 
     // -------------------------------------------------------------------------
@@ -52,54 +66,41 @@ public class SecurityManager {
     // Bruteforce detection
     // -------------------------------------------------------------------------
 
-    /**
-     * Call once per login attempt (before whitelist check).
-     * Returns {@code true} if the attempt is clean.
-     * Returns {@code false} and applies a 1-hour ban if the IP has tried
-     * {@link #BRUTEFORCE_NAME_THRESHOLD}+ distinct usernames within the last minute.
-     */
     public boolean checkBruteForce(String ip, String username) {
-        Map<String, Long> attempts = ipUsernameWindow.computeIfAbsent(ip, k -> new ConcurrentHashMap<>());
-        long now = System.currentTimeMillis();
+        var config = IPWLMod.getConfig();
+        LoginHistory data = history.computeIfAbsent(ip, key -> new LoginHistory());
+        synchronized (data) {
+            if (isTempBanned(ip)) return false;
+            long now = clock.getAsLong();
+            data.names.values().removeIf(time -> now - time > config.getBruteforceWindowMs());
+            data.names.put(username.toLowerCase(Locale.ROOT), now);
+            if (data.names.size() < config.getBruteforceNameThreshold()) return true;
 
-        // Evict entries outside the sliding window
-        attempts.entrySet().removeIf(e -> now - e.getValue() > BRUTEFORCE_WINDOW_MS);
-
-        // Record this name (overwriting keeps the latest timestamp, count stays stable)
-        attempts.put(username.toLowerCase(), now);
-
-        if (attempts.size() >= BRUTEFORCE_NAME_THRESHOLD) {
-            String names = String.join(", ", attempts.keySet());
-            IPWLMod.LOGGER.warn(
-                "[IPWL SECURITY] !! BRUTEFORCE DETECTED !! IP {} tried {} different names in {}s: [{}] - banned for 1 hour",
-                ip, attempts.size(), BRUTEFORCE_WINDOW_MS / 1000, names);
-            applyTempBan(ip, BRUTEFORCE_BAN_MS, "bruteforce (" + attempts.size() + " names in 1 min)");
-            ipUsernameWindow.remove(ip); // clear so the ban-expiry is a clean slate
+            applyTempBan(ip, data, config.getBruteforceBanMs(), "bruteforce (" + data.names.size()
+                    + " names in " + config.getBruteforceWindowMs() + " ms)");
             return false;
         }
-        return true;
     }
 
-    // -------------------------------------------------------------------------
-    // Rate limiting  (single-name hammering → 5-min ban)
-    // -------------------------------------------------------------------------
-
     public boolean checkRateLimit(String ip) {
-        if (!IPWLMod.getConfig().isEnableRateLimit()) return true;
+        var config = IPWLMod.getConfig();
+        if (!config.isEnableRateLimit()) return true;
 
-        RateLimitData data = rateLimitMap.computeIfAbsent(ip, k -> new RateLimitData());
-        if (!data.allowConnection()) {
+        LoginHistory data = history.computeIfAbsent(ip, key -> new LoginHistory());
+        synchronized (data) {
+            if (isTempBanned(ip)) return false;
+            long now = clock.getAsLong();
+            if (data.lastConnection < 0 || now - data.lastConnection >= config.getRateLimitWindowMs()) {
+                data.lastConnection = now;
+                return true;
+            }
             stats.sessionRateLimitHits.incrementAndGet();
             stats.totalRateLimitHits.incrementAndGet();
-
-            if (data.failures.incrementAndGet() >= IPWLMod.getConfig().getMaxFailuresBeforeTempBan()) {
-                // Single-name repeated hammering → short ban (default 5 min, configurable)
-                applyTempBan(ip, IPWLMod.getConfig().getTempBanDurationMs(),
-                    "rate limit (" + data.failures.get() + " rapid attempts)");
+            if (++data.failures >= config.getMaxFailuresBeforeTempBan()) {
+                applyTempBan(ip, data, config.getTempBanDurationMs(), "rate limit (" + data.failures + " rapid attempts)");
             }
             return false;
         }
-        return true;
     }
 
     // -------------------------------------------------------------------------
@@ -123,26 +124,45 @@ public class SecurityManager {
     // Temp bans
     // -------------------------------------------------------------------------
 
-    /**
-     * Apply a temp ban for {@code durationMs} milliseconds.
-     * Logs a clear reason string so the console admin knows why the ban was applied.
-     */
-    private void applyTempBan(String ip, long durationMs, String reason) {
-        if (tempBannedIps.add(ip)) { // only log + schedule once if not already banned
-            long minutes = durationMs / 60_000;
-            IPWLMod.LOGGER.warn("[IPWL SECURITY] IP {} temp-banned for {}min - reason: {}", ip, minutes, reason);
-            new Timer(true).schedule(new TimerTask() {
-                @Override public void run() {
-                    tempBannedIps.remove(ip);
-                    rateLimitMap.remove(ip);
-                    ipUsernameWindow.remove(ip);
-                    IPWLMod.LOGGER.info("[IPWL SECURITY] Temp ban expired for {}", ip);
-                }
-            }, durationMs);
+    // Drop both counters when a ban starts so expiry and manual removal give a fresh start.
+    private void applyTempBan(String ip, LoginHistory data, long durationMs, String reason) {
+        TempBan ban = new TempBan(clock.getAsLong(), durationMs, reason);
+        if (tempBans.putIfAbsent(ip, ban) == null) {
+            history.remove(ip, data);
+            IPWLMod.LOGGER.warn("[IPWL SECURITY] IP {} temp-banned for {} ms - {}", ip, durationMs, reason);
         }
     }
 
-    public boolean isTempBanned(String ip) { return tempBannedIps.contains(ip); }
+    public boolean isTempBanned(String ip) {
+        TempBan ban = tempBans.get(ip);
+        if (ban == null) return false;
+        if (ban.remainingMs(clock.getAsLong()) > 0) return true;
+        tempBans.remove(ip, ban);
+        return false;
+    }
+
+    public boolean removeTempBan(String ip) {
+        TempBan ban = tempBans.remove(ip);
+        if (ban == null && ip.contains(":")) {
+            // Minecraft records expanded IPv6 literals. Also accept compressed input without DNS lookups.
+            try {
+                ban = tempBans.remove(InetAddress.ofLiteral(ip).getHostAddress());
+            } catch (IllegalArgumentException invalidIp) {
+                return false;
+            }
+        }
+        return ban != null && ban.remainingMs(clock.getAsLong()) > 0;
+    }
+
+    private void purgeExpiredBans() {
+        long now = clock.getAsLong();
+        tempBans.values().removeIf(ban -> ban.remainingMs(now) <= 0);
+    }
+
+    public Map<String, TempBan> getActiveTempBans() {
+        purgeExpiredBans();
+        return new TreeMap<>(tempBans);
+    }
 
     // -------------------------------------------------------------------------
     // Lockdown
@@ -166,7 +186,8 @@ public class SecurityManager {
         lines.add(Component.literal(IPWLMessages.fmt("ipwl.status.lockdown",
             lockdownMode ? "§cENABLED" : "§aDISABLED")));
         lines.add(Component.literal(IPWLMessages.fmt("ipwl.status.connections",  connectionCounts.size())));
-        lines.add(Component.literal(IPWLMessages.fmt("ipwl.status.temp_bans",    tempBannedIps.size())));
+        purgeExpiredBans();
+        lines.add(Component.literal(IPWLMessages.fmt("ipwl.status.temp_bans",    tempBans.size())));
         lines.add(Component.literal(IPWLMessages.get("ipwl.status.session_header")));
         lines.add(Component.literal(IPWLMessages.fmt("ipwl.status.allowed",      stats.sessionAllowed.get())));
         lines.add(Component.literal(IPWLMessages.fmt("ipwl.status.blocked",      stats.sessionBlocked.get())));
@@ -209,6 +230,7 @@ public class SecurityManager {
     }
 
     public void shutdown() {
+        cleanup.shutdownNow();
         saveStats();
         IPWLMod.LOGGER.info("Security manager shutdown, statistics saved");
     }
@@ -216,21 +238,6 @@ public class SecurityManager {
     // -------------------------------------------------------------------------
     // Inner types
     // -------------------------------------------------------------------------
-
-    private static class RateLimitData {
-        private final AtomicLong    lastConnection = new AtomicLong(0);
-        private final AtomicLong    lastAccess     = new AtomicLong(System.currentTimeMillis());
-        private final AtomicInteger failures       = new AtomicInteger(0);
-
-        public boolean allowConnection() {
-            long now = System.currentTimeMillis();
-            lastAccess.set(now);
-            long last = lastConnection.get();
-            if (now - last < 1000) return false;
-            lastConnection.set(now);
-            return true;
-        }
-    }
 
     private static class SecurityStats {
         public final AtomicInteger sessionAllowed      = new AtomicInteger(0);
