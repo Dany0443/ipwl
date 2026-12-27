@@ -44,7 +44,7 @@ class ServerCompatibilityTest {
         var console = new CommandSourceStack(CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null,
                 PermissionSet.ALL_PERMISSIONS, Component.literal("Server"), null);
         for (String command : new String[]{"ipwl add Alex 192.0.2.10", "lockdown on", "seen Alex",
-                "connections", "security status"}) {
+                "connections", "security status", "ipwl tempban list", "ipwl tempban remove 2001:db8::1"}) {
             var parsed = dispatcher.parse(command, console);
             assertFalse(parsed.getReader().canRead(), command);
             assertNotNull(parsed.getContext().getCommand(), command);

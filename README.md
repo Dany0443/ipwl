@@ -119,6 +119,8 @@ Grants access for a limited time without modifying the permanent whitelist. Dura
 /ipwl banip <ip>       - Permanently ban an IP (blocks all accounts from it)
 /ipwl unbanip <ip>     - Lift a permanent ban
 /ipwl banip list       - Show all permanently banned IPs
+/ipwl tempban list     - Show temporary bans, reasons and seconds remaining
+/ipwl tempban remove <ip> - Clear a temporary ban immediately
 ```
 
 Permanent bans are saved to `config/ipwl.json` and survive server restarts.
@@ -163,7 +165,7 @@ All admin actions (accept, ban, remove) are broadcast to every online admin so n
 
 ## Bruteforce & Rate Limiting
 
-The mod automatically detects and blocks abusive connection patterns:
+IPWL uses these defaults for new connections. Change the settings in `config/ipwl.json` and run `/ipwl reload`. Active bans keep their original expiry.
 
 | Pattern | Action |
 |---|---|
@@ -171,7 +173,7 @@ The mod automatically detects and blocks abusive connection patterns:
 | Same IP hammers the server too fast (rate limit threshold) | **5-minute ban** (configurable) |
 | Permanent ban in config | Blocked forever |
 
-Both ban types are enforced before authentication completes.
+Temporary bans apply until expiry, manual removal or server restart. Clearing a temporary ban resets the attempt counters for that IP. Permanent bans and whitelist rules still apply.
 
 ---
 
@@ -195,7 +197,10 @@ Located at `config/ipwl.json`. Created automatically on first run.
 | `maxConnectionsPerIp` | `2` | Max simultaneous sessions from one IP |
 | `rateLimitWindowMs` | `1000` | Minimum ms between connections from same IP |
 | `maxFailuresBeforeTempBan` | `5` | Rate limit failures before 5-min temp ban |
-| `tempBanDurationMs` | `300000` | Single-name temp ban duration (ms) |
+| `tempBanDurationMs` | `300000` | Rate-limit ban duration (ms) |
+| `bruteforceWindowMs` | `60000` | Sliding window for counting names per IP (ms) |
+| `bruteforceNameThreshold` | `3` | Distinct names that trigger a ban, ignoring case |
+| `bruteforceBanMs` | `3600000` | Brute-force ban duration (ms) |
 | `enableRateLimit` | `true` | Toggle rate limiting |
 | `enableDuplicateCheck` | `true` | Block duplicate logins for the same username |
 | `enableJoinAlerts` | `true` | Send admin alerts for unknown players |
@@ -229,7 +234,7 @@ IPWL intercepts the login hello packet (`ServerboundHelloPacket`) before Mojang 
 1. Lockdown mode -> block non-admins
 2. Permanent IP ban -> block
 3. Temp ban (rate limit or bruteforce escalation) -> block
-4. Bruteforce detection (3+ names from same IP in 60s) -> 1-hour ban
+4. Brute-force detection -> temporary ban at the configured name threshold
 5. Rate limit (too fast) -> block, escalate to temp ban after threshold
 6. Duplicate login check -> block
 7. Whitelist IP check -> block + fire admin alert if not listed
