@@ -12,8 +12,8 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 
 | Minecraft Version | Branch | Status |
 |---|---|---|
-| **26.4.1** | [`main`](https://github.com/Dany0443/ipwl/tree/main) / [`26.4.1`](https://github.com/Dany0443/ipwl/tree/26.4.1) | Active (Latest) |
-| **26.4** | [`26.4`](https://github.com/Dany0443/ipwl/tree/26.4) | Maintained |
+| **26.4.1** | [`26.4.1`](https://github.com/Dany0443/ipwl/tree/26.4.1) | Manual build |
+| **26.4** | [`main`](https://github.com/Dany0443/ipwl/tree/main) / [`26.4`](https://github.com/Dany0443/ipwl/tree/26.4) | Active |
 | **26.3** | [`26.3`](https://github.com/Dany0443/ipwl/tree/26.3) | Maintained |
 | **26.2** | [`26.2`](https://github.com/Dany0443/ipwl/tree/26.2) | Maintained |
 | **26.1** | [`26.1`](https://github.com/Dany0443/ipwl/tree/26.1) | Maintained |
@@ -31,17 +31,16 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 
 ---
 
+Release builds include Minecraft 1.21.1, 1.21.7, 1.21.9, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
+
 ## Building from Source
 
 ```bash
 git clone https://github.com/Dany0443/ipwl.git
 cd ipwl
 
-# Build and test Minecraft 26.4.1 on main with Java 25
+# Build and test Minecraft 26.4 on main with Java 25
 ./gradlew build
-
-# Build and test Minecraft 26.4 from the same checkout
-./gradlew build -Pminecraft_version=26.4
 ```
 
 Each version branch defaults to its own Minecraft release. For older versions, switch to the matching branch and run `./gradlew build`. The installable jars are in `build/libs/`. Skip the `-sources.jar` files.
@@ -60,7 +59,7 @@ For IPWL 1.5.6, use Java 25 and [Fabric Loader](https://fabricmc.net/use/server/
 
 | Minecraft | IPWL jar | Tested Fabric API |
 |---|---|---|
-| 26.4.1 | `ipwhitelist-1.5.6-mc26.4.1.jar` | [0.170.1+26.4.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar) |
+| 26.4.1 (manual build) | `ipwhitelist-1.5.6-mc26.4.1.jar` | [0.170.1+26.4.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar) |
 | 26.4 | `ipwhitelist-1.5.6-mc26.4.jar` | [0.169.4+26.4](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.4+26.4/fabric-api-0.169.4+26.4.jar) |
 
 1. Place one IPWL jar and the matching Fabric API jar in the server's `mods/` folder. Clients need neither mod.
