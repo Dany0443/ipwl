@@ -26,7 +26,7 @@ public class IPWLMod implements ModInitializer {
     private static MinecraftServer server;
     private static WhitelistManager whitelistManager;
     private static SecurityManager  securityManager;
-    private static IPWLConfig       config;
+    private static volatile IPWLConfig config;
 
     @Override
     public void onInitialize() {

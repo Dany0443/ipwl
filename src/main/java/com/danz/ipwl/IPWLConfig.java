@@ -18,6 +18,9 @@ public class IPWLConfig {
     private long rateLimitWindowMs = 1000;
     private int maxFailuresBeforeTempBan = 5;
     private long tempBanDurationMs = 300000;
+    private long bruteforceWindowMs = 60_000;
+    private int bruteforceNameThreshold = 3;
+    private long bruteforceBanMs = 3_600_000;
     private boolean enableRateLimit = true;
     private boolean enableDuplicateCheck = true;
     private boolean logAllAttempts = false;
@@ -50,6 +53,13 @@ public class IPWLConfig {
             // Null-guard collections in case the JSON predates these fields
             if (loaded.admins    == null) loaded.admins    = new HashSet<>();
             if (loaded.bannedIps == null) loaded.bannedIps = new HashSet<>();
+            if (loaded.bruteforceWindowMs <= 0 || loaded.bruteforceNameThreshold <= 0 || loaded.bruteforceBanMs <= 0) {
+                IPWLMod.LOGGER.warn("Brute-force settings must be positive. Using defaults for invalid values.");
+                IPWLConfig defaults = new IPWLConfig();
+                if (loaded.bruteforceWindowMs <= 0) loaded.bruteforceWindowMs = defaults.bruteforceWindowMs;
+                if (loaded.bruteforceNameThreshold <= 0) loaded.bruteforceNameThreshold = defaults.bruteforceNameThreshold;
+                if (loaded.bruteforceBanMs <= 0) loaded.bruteforceBanMs = defaults.bruteforceBanMs;
+            }
             return loaded;
         } catch (IOException e) {
             IPWLMod.LOGGER.error("Failed to load configuration", e);
@@ -90,6 +100,9 @@ public class IPWLConfig {
     public long    getRateLimitWindowMs()         { return rateLimitWindowMs; }
     public int     getMaxFailuresBeforeTempBan()  { return maxFailuresBeforeTempBan; }
     public long    getTempBanDurationMs()          { return tempBanDurationMs; }
+    public long    getBruteforceWindowMs()        { return bruteforceWindowMs; }
+    public int     getBruteforceNameThreshold()   { return bruteforceNameThreshold; }
+    public long    getBruteforceBanMs()           { return bruteforceBanMs; }
     public boolean isEnableRateLimit()            { return enableRateLimit; }
     public boolean isEnableDuplicateCheck()       { return enableDuplicateCheck; }
     public boolean isLogAllAttempts()             { return logAllAttempts; }

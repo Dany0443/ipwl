@@ -1,6 +1,6 @@
 # IPWL - IP-Based Whitelist for Minecraft (Fabric)
 
-**Minecraft:** 1.21.1-26.3 &nbsp;|&nbsp; **Loader:** Fabric &nbsp;|&nbsp; **Java:** 25 &nbsp;|&nbsp; **License:** GPL-3.0 &nbsp;|&nbsp; **[Documentation](docs.md)**
+**Minecraft:** 1.21.1-26.4.1 &nbsp;|&nbsp; **Loader:** Fabric &nbsp;|&nbsp; **Java:** 25 &nbsp;|&nbsp; **License:** GPL-3.0 &nbsp;|&nbsp; **[Documentation](docs.md)**
 
 A server-side mod that adds a second security layer on top of Mojang authentication. Every player is bound to one or more approved IP addresses, even if someone has a valid account, they cannot join unless they are connecting from a pre-approved IP. Connections are blocked before authentication even completes, so rejected players consume minimal server resources.
 
@@ -12,22 +12,26 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 
 | Minecraft Version | Branch | Status |
 |---|---|---|
-| **26.3** | [`main`](https://github.com/Dany0443/ipwl/tree/main) / [`26.3`](https://github.com/Dany0443/ipwl/tree/26.3) | Active (Latest) |
+| **26.4.1** | [`26.4.1`](https://github.com/Dany0443/ipwl/tree/26.4.1) | Manual build |
+| **26.4** | [`main`](https://github.com/Dany0443/ipwl/tree/main) / [`26.4`](https://github.com/Dany0443/ipwl/tree/26.4) | Active |
+| **26.3** | [`26.3`](https://github.com/Dany0443/ipwl/tree/26.3) | Maintained |
 | **26.2** | [`26.2`](https://github.com/Dany0443/ipwl/tree/26.2) | Maintained |
 | **26.1** | [`26.1`](https://github.com/Dany0443/ipwl/tree/26.1) | Maintained |
-| **1.21.11** | [`1.21.11`](https://github.com/Dany0443/ipwl/tree/1.21.11) | Paused |
+| **1.21.11** | [`1.21.11`](https://github.com/Dany0443/ipwl/tree/1.21.11) | 1.5.6 backport |
 | **1.21.10** | [`1.21.10`](https://github.com/Dany0443/ipwl/tree/1.21.10) | Paused |
-| **1.21.9** | [`1.21.9`](https://github.com/Dany0443/ipwl/tree/1.21.9) | Paused |
+| **1.21.9** | [`1.21.9`](https://github.com/Dany0443/ipwl/tree/1.21.9) | 1.5.6 backport |
 | **1.21.8** | [`1.21.8`](https://github.com/Dany0443/ipwl/tree/1.21.8) | Paused |
-| **1.21.7** | [`1.21.7`](https://github.com/Dany0443/ipwl/tree/1.21.7) | Paused |
+| **1.21.7** | [`1.21.7`](https://github.com/Dany0443/ipwl/tree/1.21.7) | 1.5.6 backport |
 | **1.21.6** | [`1.21.6`](https://github.com/Dany0443/ipwl/tree/1.21.6) | Paused |
 | **1.21.5** | [`1.21.5`](https://github.com/Dany0443/ipwl/tree/1.21.5) | Paused |
 | **1.21.4** | [`1.21.4`](https://github.com/Dany0443/ipwl/tree/1.21.4) | Paused |
 | **1.21.3** | [`1.21.3`](https://github.com/Dany0443/ipwl/tree/1.21.3) | Paused |
 | **1.21.2** | [`1.21.2`](https://github.com/Dany0443/ipwl/tree/1.21.2) | Paused |
-| **1.21.1** | [`1.21.1`](https://github.com/Dany0443/ipwl/tree/1.21.1) | Paused |
+| **1.21.1** | [`1.21.1`](https://github.com/Dany0443/ipwl/tree/1.21.1) | 1.5.6 backport |
 
 ---
+
+IPWL 1.5.6 includes the same temporary-ban controls for Minecraft 1.21.1, 1.21.7, 1.21.9, 1.21.11, 26.1, 26.2, 26.3 and 26.4.
 
 ## Building from Source
 
@@ -35,8 +39,8 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 git clone https://github.com/Dany0443/ipwl.git
 cd ipwl
 
-# Switch to desired Minecraft version branch (or stay on main for latest 26.3)
-git checkout 1.21.1
+# Switch to the Minecraft 1.21.11 backport
+git checkout 1.21.11
 
 # Build jar
 ./gradlew build
@@ -54,7 +58,7 @@ Please see [CONTRIBUTING.md](CONTRIBUTING.md) for branch workflow, Conventional 
 
 ## Installation
 
-1. Drop the `.jar` into your server `mods/` folder.
+1. Install `ipwhitelist-1.5.6-mc1.21.11.jar` and Fabric API for Minecraft 1.21.11 in the server `mods/` folder. Use Java 25 and Fabric Loader 0.19.0 or newer.
 2. Start the server. The mod creates `config/ipwl.json` automatically.
 3. Add yourself as an IPWL admin (see below) and start managing players.
 
@@ -112,6 +116,8 @@ Grants access for a limited time without modifying the permanent whitelist. Dura
 /ipwl banip <ip>       - Permanently ban an IP (blocks all accounts from it)
 /ipwl unbanip <ip>     - Lift a permanent ban
 /ipwl banip list       - Show all permanently banned IPs
+/ipwl tempban list     - Show temporary bans, reasons and seconds remaining
+/ipwl tempban remove <ip> - Clear a temporary ban immediately
 ```
 
 Permanent bans are saved to `config/ipwl.json` and survive server restarts.
@@ -156,7 +162,7 @@ All admin actions (accept, ban, remove) are broadcast to every online admin so n
 
 ## Bruteforce & Rate Limiting
 
-The mod automatically detects and blocks abusive connection patterns:
+IPWL uses these defaults for new connections. Change the settings in `config/ipwl.json` and run `/ipwl reload`. Active bans keep their original expiry.
 
 | Pattern | Action |
 |---|---|
@@ -164,7 +170,7 @@ The mod automatically detects and blocks abusive connection patterns:
 | Same IP hammers the server too fast (rate limit threshold) | **5-minute ban** (configurable) |
 | Permanent ban in config | Blocked forever |
 
-Both ban types are enforced before authentication completes.
+Temporary bans apply until expiry, manual removal or server restart. Clearing a temporary ban resets the attempt counters for that IP. Permanent bans and whitelist rules still apply.
 
 ---
 
@@ -188,7 +194,10 @@ Located at `config/ipwl.json`. Created automatically on first run.
 | `maxConnectionsPerIp` | `2` | Max simultaneous sessions from one IP |
 | `rateLimitWindowMs` | `1000` | Minimum ms between connections from same IP |
 | `maxFailuresBeforeTempBan` | `5` | Rate limit failures before 5-min temp ban |
-| `tempBanDurationMs` | `300000` | Single-name temp ban duration (ms) |
+| `tempBanDurationMs` | `300000` | Rate-limit ban duration (ms) |
+| `bruteforceWindowMs` | `60000` | Sliding window for counting names per IP (ms) |
+| `bruteforceNameThreshold` | `3` | Distinct names that trigger a ban, ignoring case |
+| `bruteforceBanMs` | `3600000` | Brute-force ban duration (ms) |
 | `enableRateLimit` | `true` | Toggle rate limiting |
 | `enableDuplicateCheck` | `true` | Block duplicate logins for the same username |
 | `enableJoinAlerts` | `true` | Send admin alerts for unknown players |
@@ -222,7 +231,7 @@ Every login attempt is intercepted at `ServerboundHelloPacket` - the very first 
 1. Lockdown mode -> block non-admins
 2. Permanent IP ban -> block
 3. Temp ban (rate limit or bruteforce escalation) -> block
-4. Bruteforce detection (3+ names from same IP in 60s) -> 1-hour ban
+4. Brute-force detection -> temporary ban at the configured name threshold
 5. Rate limit (too fast) -> block, escalate to temp ban after threshold
 6. Duplicate login check -> block
 7. Whitelist IP check -> block + fire admin alert if not listed
