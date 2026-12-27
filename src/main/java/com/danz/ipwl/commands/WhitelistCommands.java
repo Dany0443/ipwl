@@ -69,6 +69,13 @@ public class WhitelistCommands {
                         .then(Commands.argument("duration", StringArgumentType.word())
                             .executes(WhitelistCommands::tempAddPlayer)))))
 
+            .then(Commands.literal("tempban")
+                .then(Commands.literal("list")
+                    .executes(WhitelistCommands::listTempBans))
+                .then(Commands.literal("remove")
+                    .then(Commands.argument("ip", StringArgumentType.greedyString())
+                        .executes(WhitelistCommands::removeTempBan))))
+
             // /ipwl banip <ip>  |  /ipwl banip list
             .then(Commands.literal("banip")
                 .then(Commands.literal("list")
@@ -233,6 +240,33 @@ public class WhitelistCommands {
             case 'd' -> TimeUnit.DAYS.toMillis(value);
             default  -> throw new IllegalArgumentException("unknown suffix: " + suffix);
         };
+    }
+
+    // -------------------------------------------------------------------------
+    // Temporary IP bans
+    // -------------------------------------------------------------------------
+
+    private static int listTempBans(CommandContext<CommandSourceStack> ctx) {
+        var bans = IPWLMod.getSecurityManager().getActiveTempBans();
+        if (bans.isEmpty()) {
+            IPWLMod.sendFeedback(ctx.getSource(), IPWLMessages.get("ipwl.cmd.tempban_empty"));
+            return 1;
+        }
+        IPWLMod.sendFeedback(ctx.getSource(), IPWLMessages.get("ipwl.cmd.tempban_header"));
+        long now = System.currentTimeMillis();
+        bans.forEach((ip, ban) -> IPWLMod.sendFeedback(ctx.getSource(), IPWLMessages.fmt(
+                "ipwl.cmd.tempban_entry", ip, ban.reason(), Math.ceilDiv(ban.remainingMs(now), 1000L))));
+        return 1;
+    }
+
+    private static int removeTempBan(CommandContext<CommandSourceStack> ctx) {
+        String ip = StringArgumentType.getString(ctx, "ip").trim();
+        if (!IPWLMod.getSecurityManager().removeTempBan(ip)) {
+            IPWLMod.sendFeedback(ctx.getSource(), IPWLMessages.fmt("ipwl.cmd.tempban_notfound", ip));
+            return 0;
+        }
+        IPWLMod.sendFeedback(ctx.getSource(), IPWLMessages.fmt("ipwl.cmd.tempban_removed", ip));
+        return 1;
     }
 
     // -------------------------------------------------------------------------

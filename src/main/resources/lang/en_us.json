@@ -1,5 +1,6 @@
 {
   "ipwl.disconnect.lockdown":         "Server is in lockdown mode. Only admins may join.",
+  "ipwl.disconnect.banned_ip":        "Your IP address is permanently banned from this server.",
   "ipwl.disconnect.temp_banned":      "Your IP has been temporarily banned due to repeated failed attempts.",
   "ipwl.disconnect.rate_limit":       "Too many connection attempts. Please wait before trying again.",
   "ipwl.disconnect.duplicate":        "That account is already connected to this server.",
@@ -44,6 +45,12 @@
   "ipwl.cmd.tempadd_expired":       "[IPWL] Temp approval expired for %s from %s.",
   "ipwl.cmd.tempadd_list_header":   "--- Temporary Approvals ---",
   "ipwl.cmd.tempadd_list_entry":    "%s @ %s (%ds remaining)",
+  "ipwl.cmd.tempban_empty":         "No active temporary bans.",
+  "ipwl.cmd.tempban_header":        "=== Temporarily Banned IPs ===",
+  "ipwl.cmd.tempban_entry":         "- %s (%s, %d seconds remaining)",
+  "ipwl.cmd.tempban_notfound":      "No active temporary ban for %s.",
+  "ipwl.cmd.tempban_removed":       "Removed the temporary ban for %s.",
+
   "ipwl.cmd.banip_already":         "IP %s is already banned.",
   "ipwl.cmd.banip":                 "IP %s permanently banned.",
   "ipwl.cmd.unbanip_notfound":      "IP %s is not in the ban list.",
