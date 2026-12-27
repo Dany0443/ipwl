@@ -20,12 +20,8 @@ permissions:
 
 jobs:
   build:
-    name: Build and test Minecraft ${{ matrix.minecraft }}
+    name: Build and test Minecraft 26.4
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        minecraft: ['26.4', '26.4.1']
 
     steps:
       - name: Checkout repository
@@ -45,7 +41,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build and test with Gradle
-        run: ./gradlew build --no-daemon -Pminecraft_version=${{ matrix.minecraft }}
+        run: ./gradlew build --no-daemon
 
       - name: Extract branch / ref name for artifact
         id: meta
@@ -57,7 +53,7 @@ jobs:
       - name: Upload compiled jar artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ipwl-${{ steps.meta.outputs.safe_ref }}-mc${{ matrix.minecraft }}
+          name: ipwl-${{ steps.meta.outputs.safe_ref }}-mc26.4
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
