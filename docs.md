@@ -43,7 +43,7 @@ Every inbound connection must pass through a strict 9-step evaluation pipeline:
  3. Temporary Ban Check ──────── (Rate limit / Bruteforce ban active? -> Block)
          │
          ▼
- 4. Bruteforce Heuristic ─────── (3+ usernames from 1 IP in 60s? -> Auto 1h ban & block)
+ 4. Bruteforce Heuristic ─────── (Distinct names reach threshold? -> Temporary ban)
          │
          ▼
  5. Rate Limit Verification ──── (Connections too rapid? -> Block & count failures)
@@ -151,7 +151,9 @@ All banned IPs are persisted in `config/ipwl.json` across server restarts.
 
 ## 7. Automated Protection & Anti-Bot Shield
 
-IPWL includes built-in automated heuristics to detect and neutralize connection attacks:
+Use `/ipwl tempban list` to see the IP, reason and remaining seconds for each active temporary ban. Run `/ipwl tempban remove <ip>` to clear one immediately. Both IPv4 and IPv6 work. Clearing a temporary ban resets the attempt counters for that IP and leaves permanent bans and whitelist rules intact.
+
+Temporary bans expire automatically and clear on restart. Run `/ipwl reload` after editing the settings. New durations apply to future bans. The three brute-force settings take positive integers. Missing or nonpositive values use the defaults below.
 
 | Threat / Pattern | Detection Criteria | Automated Mitigation |
 | :--- | :--- | :--- |
@@ -225,6 +227,9 @@ The main configuration file is stored at `config/ipwl.json`:
   "rateLimitWindowMs": 1000,
   "maxFailuresBeforeTempBan": 5,
   "tempBanDurationMs": 300000,
+  "bruteforceWindowMs": 60000,
+  "bruteforceNameThreshold": 3,
+  "bruteforceBanMs": 3600000,
   "enableRateLimit": true,
   "enableDuplicateCheck": true,
   "enableJoinAlerts": true,
@@ -247,6 +252,9 @@ The main configuration file is stored at `config/ipwl.json`:
 | `rateLimitWindowMs` | Long | `1000` | Minimum milliseconds required between connection handshakes from the same IP. |
 | `maxFailuresBeforeTempBan` | Integer | `5` | Number of rate limit violations before triggering an automated temporary ban. |
 | `tempBanDurationMs` | Long | `300000` | Duration (in milliseconds) for automated rate-limit temporary bans (5 minutes). |
+| `bruteforceWindowMs` | Long | `60000` | Sliding window for distinct names from one IP in milliseconds. |
+| `bruteforceNameThreshold` | Integer | `3` | Number of distinct names that triggers a ban. Names are case-insensitive. |
+| `bruteforceBanMs` | Long | `3600000` | Brute-force ban duration in milliseconds. |
 | `enableRateLimit` | Boolean | `true` | Enables or disables the handshake rate limiter. |
 | `enableDuplicateCheck` | Boolean | `true` | Prevents multiple logins under the same username. |
 | `enableJoinAlerts` | Boolean | `true` | Sends interactive alerts to admins when unwhitelisted players connect. |
@@ -292,7 +300,9 @@ To override default messages without recompiling the mod, create `config/ipwl-la
 /ipwl reload                          - Reload configuration from disk
 /ipwl banip <ip>                      - Permanently ban an IP address
 /ipwl unbanip <ip>                    - Remove an IP ban
-/ipwl banip list                      - List all banned IPs
+/ipwl banip list                      - List permanent IP bans
+/ipwl tempban list                    - List active temporary bans
+/ipwl tempban remove <ip>             - Clear one temporary ban
 /ipwl admin add <player>              - Grant IPWL admin access
 /ipwl admin remove <player>           - Revoke IPWL admin access
 /ipwl admin list                      - List all IPWL admins

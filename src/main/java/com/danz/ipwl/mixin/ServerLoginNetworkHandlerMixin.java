@@ -56,7 +56,7 @@ public abstract class ServerLoginNetworkHandlerMixin {
         if (IPWLMod.getConfig().isBannedIp(ip)) {
             security.recordBlockedConnection();
             IPWLMod.LOGGER.warn("[IPWL SECURITY] Permanently banned IP {} tried to connect as {}", ip, username);
-            disconnect(Text.literal(IPWLMessages.get("ipwl.disconnect.temp_banned")));
+            disconnect(Text.literal(IPWLMessages.get("ipwl.disconnect.banned_ip")));
             ci.cancel();
             return;
         }
