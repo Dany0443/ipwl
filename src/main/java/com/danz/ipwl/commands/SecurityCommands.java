@@ -4,11 +4,11 @@ import com.danz.ipwl.IPWLMod;
 import com.danz.ipwl.config.IPWLMessages;
 import com.google.gson.*;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 
 import java.io.*;
@@ -49,22 +49,22 @@ public class SecurityCommands {
 
         // /seen <player>
         dispatcher.register(Commands.literal("seen")
-            .requires(IPWLMod::hasPermission)
-            .then(Commands.argument("player", StringArgumentType.word())
+            .requires(IPWLMod.COMMAND_PERMISSION)
+            .then(Commands.argument("player", StringArgument.word())
                 .executes(ctx -> handleSeen(
                     ctx.getSource(),
-                    StringArgumentType.getString(ctx, "player"))))
+                    StringArgument.getString(ctx, "player"))))
         );
 
         // /connections
         dispatcher.register(Commands.literal("connections")
-            .requires(IPWLMod::hasPermission)
+            .requires(IPWLMod.COMMAND_PERMISSION)
             .executes(SecurityCommands::handleConnections)
         );
 
         // /security status
         dispatcher.register(Commands.literal("security")
-            .requires(IPWLMod::hasPermission)
+            .requires(IPWLMod.COMMAND_PERMISSION)
             .then(Commands.literal("status")
                 .executes(SecurityCommands::handleSecurityStatus))
         );

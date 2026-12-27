@@ -6,9 +6,9 @@ Thank you for contributing to IPWL! To keep the repository organized and ensure 
 
 IPWL uses a **multi-version branching strategy**:
 
-- **`main`**: The primary development branch. Contains the latest codebase targeting the newest Minecraft version (**26.3**).
-- **`26.3`**: Tracks Minecraft 26.3 (Active / Maintained).
-- **`26.2`**, **`26.1`**: Dedicated branches for 26.x versions (Maintained).
+- **`main`**: The primary development branch. Contains the latest codebase targeting the newest Minecraft version (**26.4.1**).
+- **`26.4.1`** tracks the latest Minecraft release alongside `main`.
+- **`26.4`**, **`26.3`**, **`26.2`**, **`26.1`**: Dedicated branches for 26.x versions (Maintained).
 - **`1.21.1`** through **`1.21.11`**: Dedicated branches for legacy 1.21.x releases (Paused).
 
 ### Submitting Pull Requests
@@ -31,7 +31,7 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/) speci
 | `feat:` | A new feature or capability | `feat(whitelist): add subnet CIDR matching support` |
 | `fix:` | A bug fix | `fix(auth): fix race condition during disconnect handling` |
 | `security:` | Security hardening, vulnerability fix, or bot protection | `security(ratelimit): enforce tempban on rapid credential stuffing` |
-| `chore:` | Build system changes, dependency updates, maintenance | `chore(gradle): upgrade Fabric Loom to 1.17.11` |
+| `chore:` | Build system changes, dependency updates, maintenance | `chore(gradle): upgrade Fabric Loom to 1.20.2` |
 | `docs:` | Documentation improvements | `docs(readme): add branch structure guide` |
 | `refactor:` | Code change that neither fixes a bug nor adds a feature | `refactor(manager): extract connection state logic` |
 | `perf:` | A code change that improves performance | `perf(cache): optimize IP lookup lookup time` |
@@ -49,7 +49,16 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org/) speci
    ```bash
    ./gradlew build
    ```
-4. Compiled jars will be generated in `build/libs/`.
+4. Find the compiled jars in `build/libs/`.
+
+On `main`, `26.4.1` and `26.4`, you can test both targets without switching branches.
+
+```bash
+./gradlew build -Pminecraft_version=26.4
+./gradlew build -Pminecraft_version=26.4.1
+```
+
+The selected Minecraft version sets the Fabric API dependency, the jar name and the Minecraft requirement in `fabric.mod.json`. Keep the matching `fabric_api_version.<version>` entry in `gradle.properties` when updating a target. The build runs Fabric Loader JUnit tests in the server environment.
 
 ## Automated CI and Releases
 

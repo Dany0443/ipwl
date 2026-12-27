@@ -11,7 +11,7 @@ body:
     attributes:
       label: Minecraft Version
       description: What Minecraft version are you using?
-      placeholder: e.g. 26.3, 1.21.1
+      placeholder: e.g. 26.4.1, 26.4, 1.21.1
     validations:
       required: true
   - type: input
@@ -19,7 +19,7 @@ body:
     attributes:
       label: IPWL Mod Version
       description: What version of IPWL are you running?
-      placeholder: e.g. 1.5.4
+      placeholder: e.g. 1.5.6
     validations:
       required: true
   - type: textarea

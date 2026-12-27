@@ -2,7 +2,7 @@
 <!-- Provide a brief description of the changes introduced by this pull request. -->
 
 ## Target Branch & Version
-<!-- Specify the Minecraft version / branch this PR targets (e.g. main, 26.3, 1.21.1) -->
+<!-- Specify the Minecraft version / branch this PR targets (e.g. main, 26.4.1, 26.4) -->
 - Target branch: `main`
 
 ## Type of Change

@@ -3,6 +3,8 @@ package com.danz.ipwl;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.Component;
@@ -18,9 +20,17 @@ import com.danz.ipwl.events.ConnectionEventHandler;
 import com.danz.ipwl.manager.WhitelistManager;
 import com.danz.ipwl.manager.SecurityManager;
 
+import java.util.function.Predicate;
+
 public class IPWLMod implements ModInitializer {
     public static final String MOD_ID = "ipwl";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    // Fabric carries this check into both the command parser and the suggestion tree.
+    public static final Predicate<CommandSourceStack> COMMAND_PERMISSION = PermissionPredicates.custom(context -> {
+        CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+        return source != null && hasPermission(source);
+    }, false);
 
     private static MinecraftServer server;
     private static WhitelistManager whitelistManager;

@@ -25,7 +25,7 @@
 
 Traditional whitelists authenticate players via Mojang/Microsoft auth servers before checking whitelist status. This exposes servers to auth denial-of-service, excessive thread consumption, and resource exhaustion during bot attacks.
 
-IPWL hooks into the network pipeline at the **very first handshake packet** (`ServerboundHelloPacket` / Netty channel pipeline) using Mixin (`ServerLoginNetworkHandlerMixin`). 
+IPWL intercepts the login hello packet (`ServerboundHelloPacket`) in `ServerLoginPacketListenerImpl.handleHello` using `ServerLoginNetworkHandlerMixin`.
 
 ### Connection Verification Pipeline:
 Every inbound connection must pass through a strict 9-step evaluation pipeline:
@@ -66,15 +66,15 @@ Every inbound connection must pass through a strict 9-step evaluation pipeline:
 ## 2. Installation & Requirements
 
 - **Platform**: Fabric Server (Server-Side Only; clients do not need the mod installed)
-- **Supported Minecraft Versions**: `1.21.1` through `1.21.11`, `26.1`, `26.2`, `26.3`
-- **Fabric Loader**: `>= 0.19.0`
-- **Java**: Java 21+ (Java 25 recommended for latest versions)
+- **Supported Minecraft Versions**: `1.21.1` through `1.21.11`, `26.1`, `26.2`, `26.3`, `26.4`, `26.4.1`
+- **Minecraft 26.4 and 26.4.1** require Java 25, Fabric Loader 0.20.1 or newer and the [matching Fabric API](README.md#installation) for these IPWL builds. For earlier versions, see the corresponding branch.
 
 ### Steps:
-1. Place the compiled `ipwhitelist-<version>-mc<mc_version>.jar` into your server's `mods/` directory.
+1. Place the Fabric API jar and one `ipwhitelist-<version>-mc<mc_version>.jar` for your exact Minecraft release in the server's `mods/` directory.
 2. Start the server. IPWL will automatically generate default configuration and data files in the `config/` folder.
-3. Access the server console and grant initial admin rights:
-   ```bash
+3. From the server console, whitelist your player and grant admin rights. Replace the placeholders with your username and IP address.
+   ```text
+   ipwl add <YourUsername> <YourIP>
    ipwl admin add <YourUsername>
    ```
 
@@ -82,11 +82,11 @@ Every inbound connection must pass through a strict 9-step evaluation pipeline:
 
 ## 3. Admin & Permission Management
 
-IPWL uses an independent permission layer completely decoupled from vanilla Minecraft OP levels. This prevents privilege escalation and ensures security controls remain strictly governed.
+Both server operators and players listed as IPWL admins have command access. Only listed IPWL admins can join during lockdown, subject to the remaining login checks.
 
 ### Managing Admins:
 - `/ipwl admin add <player>`: Grant IPWL admin status. Saved immediately to `config/ipwl.json`.
-- `/ipwl admin remove <player>`: Revoke IPWL admin status. Instantly removes their permissions and live-updates their client-side command suggestion tree without requiring a reconnect.
+- `/ipwl admin remove <player>`: Revoke IPWL admin status. Refreshes command suggestions immediately. Operators retain command access through OP.
 - `/ipwl admin list`: Lists all configured IPWL administrators.
 
 > **Console Access**: The server console always maintains root access to all IPWL commands.

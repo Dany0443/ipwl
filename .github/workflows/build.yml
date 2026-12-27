@@ -20,8 +20,12 @@ permissions:
 
 jobs:
   build:
-    name: Compile mod jar (${{ github.ref_name }})
+    name: Build and test Minecraft ${{ matrix.minecraft }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.4', '26.4.1']
 
     steps:
       - name: Checkout repository
@@ -40,20 +44,20 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Compile mod with Gradle
-        run: ./gradlew build --no-daemon
+      - name: Build and test with Gradle
+        run: ./gradlew build --no-daemon -Pminecraft_version=${{ matrix.minecraft }}
 
       - name: Extract branch / ref name for artifact
         id: meta
         shell: bash
         run: |
-          SAFE_REF=$(echo "${{ github.ref_name }}" | tr '/' '-')
+          SAFE_REF=$(echo "$GITHUB_REF_NAME" | tr '/' '-')
           echo "safe_ref=$SAFE_REF" >> "$GITHUB_OUTPUT"
 
       - name: Upload compiled jar artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ipwl-${{ steps.meta.outputs.safe_ref }}
+          name: ipwl-${{ steps.meta.outputs.safe_ref }}-mc${{ matrix.minecraft }}
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

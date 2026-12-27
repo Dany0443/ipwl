@@ -1,6 +1,6 @@
 # IPWL - IP-Based Whitelist for Minecraft (Fabric)
 
-**Minecraft:** 1.21.1-26.3 &nbsp;|&nbsp; **Loader:** Fabric &nbsp;|&nbsp; **Java:** 25 &nbsp;|&nbsp; **License:** GPL-3.0 &nbsp;|&nbsp; **[Documentation](docs.md)**
+**Minecraft:** 1.21.1-26.4.1 &nbsp;|&nbsp; **Loader:** Fabric &nbsp;|&nbsp; **Java:** 25 &nbsp;|&nbsp; **License:** GPL-3.0 &nbsp;|&nbsp; **[Documentation](docs.md)**
 
 A server-side mod that adds a second security layer on top of Mojang authentication. Every player is bound to one or more approved IP addresses, even if someone has a valid account, they cannot join unless they are connecting from a pre-approved IP. Connections are blocked before authentication even completes, so rejected players consume minimal server resources.
 
@@ -12,7 +12,9 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 
 | Minecraft Version | Branch | Status |
 |---|---|---|
-| **26.3** | [`main`](https://github.com/Dany0443/ipwl/tree/main) / [`26.3`](https://github.com/Dany0443/ipwl/tree/26.3) | Active (Latest) |
+| **26.4.1** | [`main`](https://github.com/Dany0443/ipwl/tree/main) / [`26.4.1`](https://github.com/Dany0443/ipwl/tree/26.4.1) | Active (Latest) |
+| **26.4** | [`26.4`](https://github.com/Dany0443/ipwl/tree/26.4) | Maintained |
+| **26.3** | [`26.3`](https://github.com/Dany0443/ipwl/tree/26.3) | Maintained |
 | **26.2** | [`26.2`](https://github.com/Dany0443/ipwl/tree/26.2) | Maintained |
 | **26.1** | [`26.1`](https://github.com/Dany0443/ipwl/tree/26.1) | Maintained |
 | **1.21.11** | [`1.21.11`](https://github.com/Dany0443/ipwl/tree/1.21.11) | Paused |
@@ -35,14 +37,14 @@ Each supported Minecraft version is maintained in its own dedicated branch:
 git clone https://github.com/Dany0443/ipwl.git
 cd ipwl
 
-# Switch to desired Minecraft version branch (or stay on main for latest 26.3)
-git checkout 1.21.1
-
-# Build jar
+# Build and test Minecraft 26.4.1 on main with Java 25
 ./gradlew build
+
+# Build and test Minecraft 26.4 from the same checkout
+./gradlew build -Pminecraft_version=26.4
 ```
 
-Compiled `.jar` files will be in `build/libs/`.
+Each version branch defaults to its own Minecraft release. For older versions, switch to the matching branch and run `./gradlew build`. The installable jars are in `build/libs/`. Skip the `-sources.jar` files.
 
 ---
 
@@ -54,17 +56,22 @@ Please see [CONTRIBUTING.md](CONTRIBUTING.md) for branch workflow, Conventional 
 
 ## Installation
 
-1. Drop the `.jar` into your server `mods/` folder.
-2. Start the server. The mod creates `config/ipwl.json` automatically.
-3. Add yourself as an IPWL admin (see below) and start managing players.
+For IPWL 1.5.6, use Java 25 and [Fabric Loader](https://fabricmc.net/use/server/) 0.20.1 or newer. Choose the row that matches your server.
 
-> **No OP required.** IPWL uses its own admin list - OP status is completely separate.
+| Minecraft | IPWL jar | Tested Fabric API |
+|---|---|---|
+| 26.4.1 | `ipwhitelist-1.5.6-mc26.4.1.jar` | [0.170.1+26.4.1](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar) |
+| 26.4 | `ipwhitelist-1.5.6-mc26.4.jar` | [0.169.4+26.4](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.4+26.4/fabric-api-0.169.4+26.4.jar) |
+
+1. Place one IPWL jar and the matching Fabric API jar in the server's `mods/` folder. Clients need neither mod.
+2. Start the server. IPWL creates `config/ipwl.json` automatically.
+3. In the server console, run `ipwl add <player> <ip>` to allow your login and `ipwl admin add <player>` to manage IPWL in game.
 
 ---
 
 ## Admin Setup
 
-IPWL has its own permission system. Only players listed as IPWL admins can run any `/ipwl`, `/lockdown`, `/seen`, or `/connections` command. The server console always has full access.
+The console, server operators and listed IPWL admins can run IPWL commands. IPWL admins do not need OP. During lockdown, only listed IPWL admins can join, and the usual whitelist checks still apply.
 
 ```
 /ipwl admin add <player>     - Grant IPWL access (saved to config immediately)
@@ -72,7 +79,7 @@ IPWL has its own permission system. Only players listed as IPWL admins can run a
 /ipwl admin list             - Show all current IPWL admins
 ```
 
-When an admin is removed they lose tab-complete and command execution immediately without needing to rejoin.
+Removing an admin refreshes their commands immediately. Server operators retain access through OP.
 
 ---
 
@@ -217,7 +224,7 @@ To customise any in-game message, create `config/ipwl-lang.json` on the server a
 
 ## How It Works (Brief)
 
-Every login attempt is intercepted at `ServerboundHelloPacket` - the very first packet a client sends - before Mojang authentication starts. The checks run in this order:
+IPWL intercepts the login hello packet (`ServerboundHelloPacket`) before Mojang authentication starts. The checks run in this order:
 
 1. Lockdown mode -> block non-admins
 2. Permanent IP ban -> block

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version / tag (e.g. 1.5.5 or v1.5.5). If empty, uses mod_version from gradle.properties.'
+        description: 'Release version / tag (e.g. 1.5.6 or v1.5.6). If empty, uses mod_version from gradle.properties.'
         required: false
         default: ''
       prerelease:
@@ -42,6 +42,8 @@ jobs:
           - '26.1'
           - '26.2'
           - '26.3'
+          - '26.4'
+          - '26.4.1'
 
     steps:
       - name: Checkout version branch
@@ -110,7 +112,8 @@ jobs:
             # Extract mod_version from gradle.properties
             TAG_NAME=$(grep -E "^mod_version=" gradle.properties | cut -d'=' -f2 | tr -d '[:space:]')
             if [ -z "$TAG_NAME" ]; then
-              TAG_NAME="1.5.4"
+              echo "::error::Missing mod_version in gradle.properties"
+              exit 1
             fi
           fi
 

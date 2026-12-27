@@ -10,18 +10,29 @@ repositories {
     mavenCentral()
 }
 
+def fabricApiVersion = providers.gradleProperty("fabric_api_version.${project.minecraft_version}").get()
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty "fabric.side", "server"
+    workingDir temporaryDir
 }
 
 processResources {
-    def version = project.version
-    inputs.property "version", version
+    def metadata = [version: project.version, minecraft_version: project.minecraft_version,
+                    loader_version: project.loader_version]
+    inputs.properties metadata
 
     filesMatching("fabric.mod.json") {
-        expand "version": version
+        expand metadata
     }
 }
 
