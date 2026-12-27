@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.danz'
-version = '1.5.4'
+version = project.mod_version
 
 repositories {
     maven { url 'https://maven.fabricmc.net/' }
@@ -16,6 +16,14 @@ dependencies {
     mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
+}
+
+test {
+    useJUnitPlatform()
+    systemProperty "fabric.side", "server"
+    workingDir temporaryDir
 }
 
 java {
@@ -32,9 +40,10 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 processResources {
-    inputs.property "version", project.version
+    def metadata = [version: project.version, minecraft_version: project.minecraft_version]
+    inputs.properties metadata
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand metadata
     }
 }
 
