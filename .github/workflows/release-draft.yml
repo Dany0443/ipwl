@@ -49,7 +49,7 @@ jobs:
       - name: Checkout version branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ matrix.version }}
+          ref: refs/heads/${{ matrix.version }}
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v6
@@ -124,13 +124,10 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           # Create and push git tag if it does not already exist
-          if ! git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
+          if ! git show-ref --verify --quiet "refs/tags/$TAG_NAME"; then
             git tag -a "$TAG_NAME" -m "Release $TAG_NAME"
-            git push origin "$TAG_NAME" || true
+            git push origin "refs/tags/$TAG_NAME"
           fi
-
-          # Remove existing draft for this tag if one already exists
-          gh release delete "$TAG_NAME" --yes 2>/dev/null || true
 
           # Build extra flags
           EXTRA_FLAGS=()
